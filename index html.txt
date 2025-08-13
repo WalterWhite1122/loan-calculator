@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loan Calculator</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+  <style>
+    body { background: linear-gradient(135deg, #6b7280, #1f2937); }
+    .card { animation: fadeIn 1s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .slider { width: 100%; accent-color: #3b82f6; }
+    .input-box { width: 100px; }
+    button:hover { transform: scale(1.05); transition: transform 0.2s; }
+    .copy-btn { background-color: #10b981; }
+    .copy-btn:hover { background-color: #059669; }
+    .error { background-color: #fee2e2; padding: 1rem; border-radius: 0.5rem; }
+  </style>
+</head>
+<body class="flex justify-center items-center min-h-screen p-4">
+  <div id="dashboard" class="bg-white p-8 rounded-lg shadow-xl w-full max-w-lg card">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Loan Offer Dashboard</h1>
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-gray-700">Max Funding Amount ($)</label>
+      <input type="number" id="maxFundingAmount" min="1000" max="500000" value="100000" class="w-full p-2 border rounded-md">
+    </div>
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-gray-700">Max Term (months)</label>
+      <input type="range" id="maxTerm" min="3" max="36" value="24" class="slider">
+      <span id="maxTermValue" class="text-gray-600">24</span>
+    </div>
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-gray-700">Payment Schedule</label>
+      <select id="schedule" class="w-full p-2 border rounded-md">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly" selected>Monthly</option>
+      </select>
+    </div>
+    <div class="mb-6">
+      <label class="block text-sm font-medium text-gray-700">Factor Rate</label>
+      <input type="number" id="factorRate" step="0.01" min="1" max="2" value="1.24" class="w-full p-2 border rounded-md">
+    </div>
+    <button onclick="generateOffer()" class="bg-blue-600 text-white p-3 rounded-md w-full font-semibold">Generate Offer Link</button>
+    <div id="linkOutput" class="mt-6 text-gray-700"></div>
+    <button id="copyLink" class="copy-btn text-white p-2 rounded-md w-full mt-2 hidden" onclick="copyToClipboard()">Copy Offer Link</button>
+  </div>
+
+  <div id="calculator" class="bg-white p-8 rounded-lg shadow-xl w-full max-w-lg card hidden">
+    <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Loan Calculator</h1>
+    <div id="error" class="error hidden mb-4"></div>
+    <div id="calculatorContent">
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700">Funding Amount ($)</label>
+        <input type="range" id="fundingAmount" class="slider">
+        <input type="number" id="fundingAmountInput" class="input-box p-2 border rounded-md mt-2">
+      </div>
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700">Repayment Term (months)</label>
+        <input type="range" id="term" class="slider">
+        <input type="number" id="termInput" class="input-box p-2 border rounded-md mt-2">
+      </div>
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700">Payment Schedule</label>
+        <span id="scheduleDisplay" class="text-gray-600"></span>
+      </div>
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700">Payment Amount ($)</label>
+        <span id="paymentAmount" class="text-lg font-semibold text-gray-800">0</span>
+      </div>
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700">Total Repayment ($)</label>
+        <span id="totalRepayment" class="text-lg font-semibold text-gray-800">0</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function calculatePayments(fundingAmount, term, schedule, factorRate) {
+      const totalRepayment = fundingAmount * factorRate;
+      let numPayments = term;
+      if (schedule === 'daily') numPayments = term * 20; // Approx 20 business days/month
+      else if (schedule === 'weekly') numPayments = term * 4; // Approx 4 weeks/month
+      return {
+        paymentAmount: (totalRepayment / numPayments).toFixed(2),
+        totalRepayment: totalRepayment.toFixed(2)
+      };
+    }
+
+    function generateOffer() {
+      const maxFundingAmount = parseFloat(document.getElementById('maxFundingAmount').value) || 100000;
+      const maxTerm = parseInt(document.getElementById('maxTerm').value) || 24;
+      const schedule = document.getElementById('schedule').value || 'monthly';
+      const factorRate = parseFloat(document.getElementById('factorRate').value) || 1.24;
+      const offerData = { maxFundingAmount, maxTerm, schedule, factorRate };
+      const offerString = encodeURIComponent(JSON.stringify(offerData));
+      const link = `${window.location.href.split('#')[0]}#${offerString}`;
+      document.getElementById('linkOutput').innerHTML = `Offer Link: <a href="${link}" target="_blank" class="text-blue-600 underline">${link}</a>`;
+      document.getElementById('copyLink').dataset.link = link;
+      document.getElementById('copyLink').classList.remove('hidden');
+      console.log('Generated offer:', offerData, 'Link:', link);
+    }
+
+    function copyToClipboard() {
+      const link = document.getElementById('copyLink').dataset.link;
+      navigator.clipboard.writeText(link).then(() => {
+        const copyLink = document.getElementById('copyLink');
+        copyLink.innerText = 'Copied!';
+        setTimeout(() => { copyLink.innerText = 'Copy Offer Link'; }, 2000);
+      }).catch(err => {
+        console.error('Copy failed:', err);
+        document.getElementById('linkOutput').innerHTML += '<p class="text-red-500">Failed to copy link.</p>';
+      });
+    }
+
+    function loadCalculator() {
+      const dashboard = document.getElementById('dashboard');
+      const calculator = document.getElementById('calculator');
+      const error = document.getElementById('error');
+      const calculatorContent = document.getElementById('calculatorContent');
+      let offer;
+      try {
+        const hash = window.location.hash.slice(1);
+        console.log('Hash:', hash);
+        if (!hash) {
+          dashboard.classList.remove('hidden');
+          calculator.classList.add('hidden');
+          return;
+        }
+        offer = JSON.parse(decodeURIComponent(hash));
+        console.log('Parsed offer:', offer);
+        if (!offer.maxFundingAmount || !offer.maxTerm || !offer.schedule || !offer.factorRate) {
+          throw new Error('Invalid offer data.');
+        }
+      } catch (e) {
+        console.error('Error parsing offer:', e.message);
+        dashboard.classList.add('hidden');
+        calculator.classList.remove('hidden');
+        error.innerText = `Error: ${e.message} Please check the link or contact the creator.`;
+        error.classList.remove('hidden');
+        calculatorContent.classList.add('hidden');
+        return;
+      }
+
+      dashboard.classList.add('hidden');
+      calculator.classList.remove('hidden');
+      error.classList.add('hidden');
+      calculatorContent.classList.remove('hidden');
+
+      const fundingAmount = document.getElementById('fundingAmount');
+      const fundingAmountInput = document.getElementById('fundingAmountInput');
+      const term = document.getElementById('term');
+      const termInput = document.getElementById('termInput');
+      const scheduleDisplay = document.getElementById('scheduleDisplay');
+      const paymentAmount = document.getElementById('paymentAmount');
+      const totalRepayment = document.getElementById('totalRepayment');
+
+      fundingAmount.min = offer.maxFundingAmount * 0.5;
+      fundingAmount.max = offer.maxFundingAmount;
+      fundingAmount.value = offer.maxFundingAmount * 0.75;
+      fundingAmountInput.value = fundingAmount.value;
+
+      term.min = 3;
+      term.max = offer.maxTerm;
+      term.value = Math.floor(offer.maxTerm / 2);
+      termInput.value = term.value;
+
+      scheduleDisplay.innerText = offer.schedule.charAt(0).toUpperCase() + offer.schedule.slice(1);
+
+      function updateCalculations() {
+        const result = calculatePayments(
+          parseFloat(fundingAmount.value),
+          parseInt(term.value),
+          offer.schedule,
+          offer.factorRate
+        );
+        paymentAmount.innerText = result.paymentAmount;
+        totalRepayment.innerText = result.totalRepayment;
+        fundingAmountInput.value = fundingAmount.value;
+        termInput.value = term.value;
+        console.log('Calculations updated:', result);
+      }
+
+      fundingAmount.addEventListener('input', updateCalculations);
+      term.addEventListener('input', updateCalculations);
+      fundingAmountInput.addEventListener('input', () => {
+        fundingAmount.value = Math.min(Math.max(fundingAmountInput.value, fundingAmount.min), fundingAmount.max);
+        updateCalculations();
+      });
+      termInput.addEventListener('input', () => {
+        term.value = Math.min(Math.max(termInput.value, term.min), term.max);
+        updateCalculations();
+      });
+
+      updateCalculations();
+      console.log('Calculator initialized');
+    }
+
+    document.getElementById('maxTerm').addEventListener('input', () => {
+      document.getElementById('maxTermValue').innerText = document.getElementById('maxTerm').value;
+    });
+
+    window.addEventListener('hashchange', loadCalculator);
+    loadCalculator();
+  </script>
+</body>
+</html>
